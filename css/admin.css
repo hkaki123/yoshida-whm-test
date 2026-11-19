@@ -1,0 +1,95 @@
+/* 吉田町Webハザードマップ 管理者画面 */
+:root { --ad-w: 340px; --ad-accent: #c2410c; }
+.admin-page .logo { position: relative; }
+.admin-page .logo::after { content: "管理者"; position: absolute; right: 6px; top: 6px; background: var(--ad-accent); color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 3px; letter-spacing: 0; }
+
+.admin { width: var(--ad-w); flex: 0 0 var(--ad-w); height: 100%; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: #fbfbfc; font-size: 13.5px; z-index: 1001; }
+.ad-head { background: var(--ad-accent); color: #fff; padding: 8px 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ad-title { font-weight: 800; font-size: 16px; line-height: 1.2; }
+.ad-title small { display: block; font-weight: 400; font-size: 12px; opacity: .9; }
+.ad-user { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12px; text-align: right; }
+.ad-user .btn-sm { color: var(--text); padding: 1px 8px; font-size: 12px; }
+.ad-status { padding: 6px 10px; font-size: 12.5px; border-bottom: 1px solid var(--line); }
+.ad-status.ok { background: #e7f6ec; color: #0b6b2f; }
+.ad-status.dirty { background: #fff4e0; color: #8a4b00; font-weight: 700; }
+.ad-status.busy { background: #eef3fa; color: var(--blue-d); }
+.ad-label { font-weight: 700; color: #444; }
+.ad-draw { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.ad-draw-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.ad-draw-btns button { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid #b9c2cc; background: #fff; border-radius: 6px; padding: 6px 2px; cursor: pointer; font-weight: 700; color: #333; }
+.ad-draw-btns button svg { width: 24px; height: 24px; color: var(--ad-accent); }
+.ad-draw-btns button:hover { background: #fff3ec; }
+.ad-draw-btns button.on { background: var(--ad-accent); color: #fff; border-color: var(--ad-accent); }
+.ad-draw-btns button.on svg { color: #fff; }
+.ad-hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.drawing .leaflet-container { cursor: crosshair; }
+
+.ad-list-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px 4px; }
+.ad-list-head select { font-size: 12.5px; padding: 2px 4px; }
+.ad-list { list-style: none; margin: 0; padding: 2px 8px 6px; overflow: auto; flex: 1 1 120px; min-height: 80px; }
+.ad-list li { display: flex; gap: 8px; padding: 7px 6px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; background: #fff; margin-bottom: 5px; box-shadow: 0 0 0 1px #e6e9ee; }
+.ad-list li:hover { background: #f4f8fc; }
+.ad-list li.sel { border-color: var(--ad-accent); box-shadow: 0 0 0 1px var(--ad-accent); }
+.ad-list li.empty { cursor: default; color: var(--muted); justify-content: center; box-shadow: none; background: none; }
+.ad-li-body { flex: 1; min-width: 0; }
+.ad-li-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ad-li-top .geom { font-size: 11px; color: var(--muted); }
+.ad-li-desc { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-li-period { font-size: 11.5px; color: var(--muted); }
+.muted { color: #999; }
+.st { font-size: 11px; border-radius: 3px; padding: 0 5px; font-weight: 700; }
+.st-live { background: #d9f2e1; color: #0b6b2f; }
+.st-plan { background: #e3edfb; color: #1d4f91; }
+.st-end { background: #eee; color: #777; }
+.st-off { background: #f3e3e3; color: #9b1c1c; }
+.chg { font-size: 11px; color: #8a4b00; background: #fff0d6; border-radius: 3px; padding: 0 5px; }
+
+.ad-form { border-top: 2px solid var(--ad-accent); padding: 8px 10px; background: #fff; overflow: auto; flex: 0 1 auto; max-height: 58%; }
+.ad-form-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.ad-form-head span { font-size: 12px; color: var(--muted); }
+.ad-form label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #444; margin-bottom: 6px; font-weight: 700; }
+.ad-form select, .ad-form textarea, .ad-form input[type=datetime-local] { font-weight: 400; font-size: 13.5px; border: 1px solid #b9c2cc; border-radius: 4px; padding: 4px 6px; width: 100%; resize: vertical; }
+.ad-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ad-form .ad-check { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; }
+.ad-meta { font-size: 12px; color: var(--muted); margin: 2px 0 6px; }
+.ad-form-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn-sm.danger { color: #b91c1c; border-color: #e5a3a3; }
+.btn-sm.danger:hover { background: #fdecec; }
+.ad-preview { margin: 4px 0 8px; font-size: 12px; }
+.ad-preview summary { cursor: pointer; color: var(--blue-d); }
+.ad-preview > div { border: 1px solid #e3e6ea; border-radius: 6px; padding: 6px 8px; margin-top: 4px; background: #fafbfc; }
+
+.ad-foot { border-top: 1px solid var(--line); padding: 8px 10px; background: #fff; }
+.ad-save { width: 100%; border: 0; border-radius: 6px; background: var(--ad-accent); color: #fff; font-weight: 800; font-size: 15px; padding: 10px; cursor: pointer; }
+.ad-save:disabled { background: #c9cdd2; cursor: default; }
+.ad-foot-sub { display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; }
+.ad-foot-sub .btn-sm { text-decoration: none; color: var(--text); font-size: 12px; }
+
+/* 地図上の選択表示 */
+.nt-sel .nt-ico { outline: 3px solid #ffeb3b; outline-offset: 1px; }
+.leaflet-marker-icon.nt-sel { z-index: 10000 !important; }
+.leaflet-marker-icon.nt-off .nt-ico { opacity: .5; }
+path.nt-sel { filter: drop-shadow(0 0 3px #ffd400) drop-shadow(0 0 2px #ffd400); }
+.nt-tip { font-size: 12px; }
+
+/* ログイン */
+.login { position: fixed; inset: 0; z-index: 5000; background: rgba(20,30,45,.55); display: grid; place-items: center; padding: 16px; }
+.login-card { background: #fff; border-radius: 12px; padding: 22px 24px; width: min(360px, 100%); box-shadow: 0 10px 40px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 10px; }
+.login-title { text-align: center; color: var(--blue-d); line-height: 1.5; margin-bottom: 4px; }
+.login-title b { font-size: 20px; color: var(--ad-accent); }
+.login-card label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.login-card input { border: 1px solid #b9c2cc; border-radius: 5px; padding: 8px; font-size: 15px; font-weight: 400; }
+.login-card button { border: 0; border-radius: 6px; background: var(--ad-accent); color: #fff; font-weight: 800; padding: 10px; font-size: 15px; cursor: pointer; }
+.login-card button:disabled { opacity: .6; }
+.login-note { font-size: 12.5px; margin: 0 0 6px; color: #444; }
+.login-err { color: #b91c1c; font-size: 13px; margin: 0; }
+.login-back { text-align: center; font-size: 12px; color: var(--blue); }
+.locked .main, .locked .side, .locked .admin { filter: blur(2px); pointer-events: none; }
+
+@media (max-width: 1100px) { :root { --ad-w: 300px; --side-w: 250px; } }
+@media (max-width: 767px) {
+  .admin { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 46vh; border-left: 0; border-top: 2px solid var(--ad-accent); }
+  .admin-page .main { height: 54vh; flex: none; }
+  .admin-page .sheet-btn { bottom: 12px; }
+}
+@media print { .admin, .login { display: none !important; } }

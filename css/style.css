@@ -293,3 +293,7 @@ html[lang="en"] .logo-sub, html[lang="pt"] .logo-sub { font-size: 16px; letter-s
 .elev-on .leaflet-container { cursor: crosshair; }
 @media print { .elev-tip { display: none !important; } }
 .elev-on .elev-box { left: 56px; transform: none; max-width: calc(100% - 360px); }
+
+/* 福祉避難所 */
+.sh-ico.fukushi, .ico-mini.fukushi { background: #7a3e9d; }
+.pp-fk { margin: 4px 0 8px; padding: 6px 8px; background: #f4ecf8; border-left: 3px solid #7a3e9d; font-size: 12px; line-height: 1.5; }

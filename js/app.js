@@ -19,6 +19,7 @@
     sheltersAll: false,
     notices: true,
     musen: true,
+    fukushi: true,
     boundary: true,
     basemap: "pale",
     elev: false,
@@ -391,10 +392,50 @@
     renderLegend();
   }
 
+  /* ================================================================ 福祉避難所 */
+  // data/fukushi_hinanjo.geojson（tools/build_data.py が data/source/fukushi_hinanjo.csv から作成）
+  const ICON_FUKUSHI = '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#fff"/><path d="M12 9.5v6M9 12.5h6" stroke="#7a3e9d" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  let fukushiLayer = null, fukushiCount = 0;
+  function fukushiPopup(f) {
+    const p = f.properties;
+    const [lng, lat] = f.geometry.coordinates;
+    const route = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
+    return `<div class="pp pp-fukushi">
+      <div class="pp-title">${esc(p.name)}</div>
+      <div class="pp-sub">${esc(t("fk_" + p.kind))}</div>
+      <p class="pp-fk">${esc(t("fk_note"))}</p>
+      <dl>
+        <dt>${esc(t("pp_address"))}</dt><dd>${esc(p.addr)}</dd>
+        ${p.tel ? `<dt>${esc(t("pp_tel"))}</dt><dd><a href="tel:${esc(p.tel)}">${esc(p.tel)}</a></dd>` : ""}
+        ${p.cap ? `<dt>${esc(t("pp_cap"))}</dt><dd>${esc(t("pp_persons", { n: p.cap.toLocaleString() }))}</dd>` : ""}
+        ${p.zone && p.zone.length ? `<dt>${esc(t("fk_zone"))}</dt><dd>${esc(p.zone.map((k) => t("hz_" + k)).join(" / "))}</dd>` : ""}
+      </dl>
+      <a class="route-btn" href="${route}" target="_blank" rel="noopener">${esc(t("pp_routeBtn"))}</a>
+      <p class="pp-note">${esc(t("pp_routeNote"))}</p>
+    </div>`;
+  }
+  async function initFukushi() {
+    try {
+      const gj = await loadData("fukushi_hinanjo");
+      fukushiCount = gj.features.length;
+      // 指定緊急避難場所と同じ位置の施設があるため、アイコンを右へずらして重ならないようにする
+      const icon = L.divIcon({ className: "", html: `<div class="sh-ico fukushi">${ICON_FUKUSHI}</div>`, iconSize: [26, 26], iconAnchor: [-11, 13], popupAnchor: [24, -12] });
+      fukushiLayer = L.layerGroup(gj.features.map((f) => {
+        const [lng, lat] = f.geometry.coordinates;
+        return L.marker([lat, lng], { icon, title: f.properties.name, zIndexOffset: 50 })
+          .bindPopup(() => fukushiPopup(f), { maxWidth: 300, autoPanPaddingTopLeft: [10, 120] });
+      }));
+    } catch (e) { fukushiCount = 0; fukushiLayer = null; }
+    syncCommon();
+    renderTree();
+    renderLegend();
+  }
+
   function syncCommon() {
     if (maskLayer) state.mask ? maskLayer.addTo(map) : map.removeLayer(maskLayer);
     if (boundaryLayer) state.boundary ? boundaryLayer.addTo(map) : map.removeLayer(boundaryLayer);
     if (noticeLayer) state.notices ? noticeLayer.addTo(map) : map.removeLayer(noticeLayer);
+    if (fukushiLayer) state.fukushi ? fukushiLayer.addTo(map) : map.removeLayer(fukushiLayer);
     if (musenLayer) state.musen ? musenLayer.addTo(map) : map.removeLayer(musenLayer);
   }
 
@@ -454,6 +495,8 @@
             <span class="ico-mini">${ICON_SHELTER}</span><span class="nm">${esc(t("shelters", { hz: t("hzWhen_" + hz) }))}</span></label>
             <ul class="sub"><li><label><input type="checkbox" data-common="sheltersAll" ${state.sheltersAll ? "checked" : ""} ${state.shelters ? "" : "disabled"}>
               <span class="ico-mini ng">${ICON_SHELTER}</span><span class="nm">${esc(t("sheltersAll"))}</span></label></li></ul></li>
+          ${fukushiCount ? `<li><label><input type="checkbox" data-common="fukushi" ${state.fukushi ? "checked" : ""}>
+            <span class="ico-mini fukushi">${ICON_FUKUSHI}</span><span class="nm">${esc(t("fukushi"))}</span></label></li>` : ""}
           <li><label><input type="checkbox" data-common="notices" ${state.notices ? "checked" : ""}>
             <span class="sw sw-notice"></span><span class="nm">${esc(t("notices"))}</span></label>
             ${noticeCount ? "" : `<p class="tree-note">${esc(t("noticesNone"))}</p>`}</li>
@@ -516,6 +559,7 @@
       <li><span class="sh-ico sm">${ICON_SHELTER}</span>${esc(t("shelterIcon"))}</li>
       <li><span class="sh-ico sm tower">${ICON_TOWER}</span>${esc(t("towerIcon"))}</li>
       ${state.sheltersAll ? `<li><span class="sh-ico sm ng">${ICON_SHELTER}</span>${esc(t("shelterNg"))}</li>` : ""}
+      ${state.fukushi && fukushiCount ? `<li><span class="sh-ico sm fukushi">${ICON_FUKUSHI}</span>${esc(t("fukushi"))}</li>` : ""}
       ${state.musen && musenCount ? `<li><span class="sh-ico sm musen">${ICON_MUSEN}</span>${esc(t("musen"))}</li>` : ""}
       <li><span class="lg-line town"></span>${esc(t("town"))}</li>
       <li><span class="lg-box" style="--c:#fff;border-color:#bbb"></span>${esc(t("outsideTown"))}</li>
@@ -525,6 +569,7 @@
         `<li><span class="nt-ico sm" style="--c:${NOTICE_KINDS[k].color}">${NOTICE_KINDS[k].sym}</span>${esc(t("nk_" + k))}</li>`).join("")}</ul></div>`;
     }
     srcs.add("SRC_od");
+    if (state.fukushi && fukushiCount) srcs.add("SRC_fukushi");
     html += `<div class="lg-src">${esc(t("source"))}：${[...srcs].map((s) => esc(t(s))).join(" ／ ")}</div>`;
     $("legendBody").innerHTML = html;
   }
@@ -793,6 +838,7 @@
   setBasemap("pale");
   initBoundary();
   if (!window.WHM_ADMIN) initNotices();
+  initFukushi();
   initMusen();
   syncAreas();
   syncShelters();

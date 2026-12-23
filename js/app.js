@@ -371,6 +371,7 @@
   /* ================================================================ 防災行政無線（屋外拡声子局） */
   // data/bousai_musen.geojson（tools/build_data.py が data/source/bousai_musen.csv から作成）
   let musenLayer = null, musenCount = 0;
+  const MUSEN_LABEL_ZOOM = 15;
   async function initMusen() {
     try {
       const gj = await loadData("bousai_musen");
@@ -379,7 +380,9 @@
       musenLayer = L.layerGroup(gj.features.map((f) => {
         const p = f.properties || {};
         const [lng, lat] = f.geometry.coordinates;
-        return L.marker([lat, lng], { icon, title: p.name || "", zIndexOffset: -100 }).bindPopup(() => `<div class="pp">
+        return L.marker([lat, lng], { icon, title: p.name || "", zIndexOffset: -100 })
+          .bindTooltip(esc([p.no, p.name].filter(Boolean).join(" ")), { permanent: true, direction: "right", className: "musen-label", offset: [10, 0], interactive: false })
+          .bindPopup(() => `<div class="pp">
           <div class="pp-title">${esc(p.name || t("musen"))}</div>
           <div class="pp-sub">${esc(t("musen"))}</div>
           <dl>${p.no ? `<dt>${esc(t("pp_musenNo"))}</dt><dd>${esc(p.no)}</dd>` : ""}
@@ -387,6 +390,9 @@
           ${p.note ? `<dt>${esc(t("pp_note"))}</dt><dd>${esc(p.note)}</dd>` : ""}</dl></div>`, { maxWidth: 280 });
       }));
     } catch (e) { musenCount = 0; musenLayer = null; }
+    // 番号・子局名のラベルは、ズームが小さいと重なって読めないので拡大時（ズーム15以上）だけ出す
+    const syncMusenLabel = () => map.getContainer().classList.toggle("musen-label-off", map.getZoom() < MUSEN_LABEL_ZOOM);
+    map.on("zoomend", syncMusenLabel); syncMusenLabel();
     syncCommon();
     renderTree();
     renderLegend();

@@ -484,6 +484,9 @@
   // 同じ位置に別の施設がある種別（第3配水場の井戸水と配水池、衛生センターと浄化センター）は右にずらして重ならないようにする
   const KY_SHIFT = { haisui: true, gesui: true };
   const kyLayers = {}; // 種別 → L.LayerGroup
+  // ツリーに出す種別（福祉避難所は別データ fukushi_hinanjo を4番目に差し込む）
+  const kyTreeKinds = () => KY_ORDER.filter((k) => (k === "fukushi" ? fukushiCount > 0 : kyotenKinds.includes(k)));
+  const kyAllOn = () => state.ky.size === kyotenKinds.length && (!fukushiCount || state.fukushi);
   let kyotenKinds = [];
   function kyotenPopup(f) {
     const p = f.properties;
@@ -578,18 +581,20 @@
             <span class="ico-mini">${ICON_SHELTER}</span><span class="nm">${esc(t("shelters", { hz: t("hzWhen_" + hz) }))}</span></label>
             <ul class="sub"><li><label><input type="checkbox" data-common="sheltersAll" ${state.sheltersAll ? "checked" : ""} ${state.shelters ? "" : "disabled"}>
               <span class="ico-mini ng">${ICON_SHELTER}</span><span class="nm">${esc(t("sheltersAll"))}</span></label></li></ul></li>
-          ${fukushiCount ? `<li><label><input type="checkbox" data-common="fukushi" ${state.fukushi ? "checked" : ""}>
-            <span class="ico-mini fukushi">${ICON_FUKUSHI}</span><span class="nm">${esc(t("fukushi"))}</span></label></li>` : ""}
           <li><label><input type="checkbox" data-common="notices" ${state.notices ? "checked" : ""}>
             <span class="sw sw-notice"></span><span class="nm">${esc(t("notices"))}</span></label>
             ${noticeCount ? "" : `<p class="tree-note">${esc(t("noticesNone"))}</p>`}</li>
           <li><label><input type="checkbox" data-common="musen" ${state.musen ? "checked" : ""}>
             <span class="ico-mini musen">${ICON_MUSEN}</span><span class="nm">${esc(t("musen"))}</span></label>
             ${musenCount ? "" : `<p class="tree-note">${esc(t("musenNone"))}</p>`}</li>
-          ${kyotenKinds.length ? `<li class="ky-grp"><label><input type="checkbox" data-kyall="1" ${state.ky.size === kyotenKinds.length ? "checked" : ""}>
+          ${kyotenKinds.length || fukushiCount ? `<li class="ky-grp"><label><input type="checkbox" data-kyall="1" ${kyAllOn() ? "checked" : ""}>
             <span class="nm">${esc(t("kyoten"))}</span></label>
-            <ul class="sub">${kyotenKinds.map((k) => `<li><label><input type="checkbox" data-ky="${k}" ${state.ky.has(k) ? "checked" : ""}>
-              <span class="ico-mini kyoten">${KY_ICON[k]}</span><span class="nm">${esc(t("ky_" + k))}</span></label></li>`).join("")}</ul></li>` : ""}
+            <ul class="sub">${kyTreeKinds().map((k) => k === "fukushi"
+              // 福祉避難所は地域防災計画（令和8年2月）の5件を使う（2013年データの2件はこれに含まれる）
+              ? `<li><label><input type="checkbox" data-common="fukushi" ${state.fukushi ? "checked" : ""}>
+                <span class="ico-mini fukushi">${ICON_FUKUSHI}</span><span class="nm">${esc(t("fukushi"))}</span></label></li>`
+              : `<li><label><input type="checkbox" data-ky="${k}" ${state.ky.has(k) ? "checked" : ""}>
+                <span class="ico-mini kyoten">${KY_ICON[k]}</span><span class="nm">${esc(t("ky_" + k))}</span></label></li>`).join("")}</ul></li>` : ""}
           <li><label><input type="checkbox" data-common="boundary" ${state.boundary ? "checked" : ""}>
             <span class="sw sw-boundary"></span><span class="nm">${esc(t("boundary"))}</span></label></li>
           <li><label><input type="checkbox" data-common="mask" ${state.mask ? "checked" : ""}>
@@ -599,7 +604,7 @@
       <p class="tree-hint">${esc(t("clickHint"))}</p>`;
     // 防災拠点の親チェックは、一部だけ表示しているとき「－」にする
     const kyAll = $("tree").querySelector("[data-kyall]");
-    if (kyAll) kyAll.indeterminate = state.ky.size > 0 && state.ky.size < kyotenKinds.length;
+    if (kyAll) kyAll.indeterminate = !kyAllOn() && (state.ky.size > 0 || (state.fukushi && fukushiCount > 0));
   }
 
   $("tree").addEventListener("change", (e) => {
@@ -614,13 +619,13 @@
       syncShelters();
       renderTree();
     } else if (el.dataset.ky || el.dataset.kyall) {
-      if (el.dataset.kyall) state.ky = new Set(el.checked ? kyotenKinds : []);
+      if (el.dataset.kyall) { state.ky = new Set(el.checked ? kyotenKinds : []); if (fukushiCount) state.fukushi = el.checked; }
       else el.checked ? state.ky.add(el.dataset.ky) : state.ky.delete(el.dataset.ky);
       syncCommon(); renderTree(); renderLegend();
     } else if (el.dataset.common) {
       state[el.dataset.common] = el.checked;
       if (el.dataset.common === "shelters" || el.dataset.common === "sheltersAll") { syncShelters(); renderTree(); }
-      else { syncCommon(); renderLegend(); }
+      else { syncCommon(); renderLegend(); if (el.dataset.common === "fukushi") renderTree(); } // 防災拠点の親チェックを更新
     }
   });
 

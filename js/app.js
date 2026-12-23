@@ -19,7 +19,7 @@
     sheltersAll: false,
     notices: true,
     musen: true,
-    kyoten: false, // 2013年時点のデータのため初期は表示しない
+    ky: new Set(), // 防災拠点（2013年時点）で表示する種別。古いデータのため初期は表示しない
     fukushi: true,
     boundary: true,
     basemap: "pale",
@@ -464,16 +464,27 @@
     tbldg: '<svg viewBox="0 0 24 24"><path d="M7 21V8h10v13zM12 2.5l4.5 4h-9z" fill="#fff"/><path d="M9.5 11h2v2h-2zM12.5 11h2v2h-2zM9.5 15h2v2h-2zM12.5 15h2v2h-2z" fill="#a0522d"/></svg>',
     heli: '<svg viewBox="0 0 24 24"><path d="M7 5h3v5.5h4V5h3v14h-3v-5.5h-4V19H7z" fill="#fff"/></svg>',
     kyugo: '<svg viewBox="0 0 24 24"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="#fff"/></svg>',
-    water: '<svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="#fff"/></svg>',
-    base: '<svg viewBox="0 0 24 24"><path d="M6 21V3h2v18z" fill="#fff"/><path d="M8 4h11l-3 4 3 4H8z" fill="#fff"/></svg>',
+    ido: '<svg viewBox="0 0 24 24"><path d="M12 3s5 6 5 9.5a5 5 0 0 1-10 0C7 9 12 3 12 3z" fill="#fff"/><path d="M4 21h16" stroke="#fff" stroke-width="2.2"/></svg>',
+    haisui: '<svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="#fff"/></svg>',
+    chosui: '<svg viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="13" rx="2" fill="#fff"/><path d="M8 12.5c1.3-1 2.7 1 4 0s2.7 1 4 0" fill="none" stroke="#a0522d" stroke-width="1.6"/></svg>',
+    volunteer: '<svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="2.6" fill="#fff"/><circle cx="16" cy="7" r="2.6" fill="#fff"/><path d="M3.5 19v-4.5A3.5 3.5 0 0 1 7 11h2a3.5 3.5 0 0 1 3 1.7A3.5 3.5 0 0 1 15 11h2a3.5 3.5 0 0 1 3.5 3.5V19z" fill="#fff"/></svg>',
+    kinsho: '<svg viewBox="0 0 24 24"><path d="M12 2.5c1 3.5 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.5 1.3-4 2.6-5.2.2 1.8 1 2.8 2 3.2C10.5 8 11 5 12 2.5z" fill="#fff"/></svg>',
+    jieitai: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.4 6L12 16.2 6.5 19.3l1.4-6-4.6-4.1 6.1-.6z" fill="#fff"/></svg>',
+    keisatsu: '<svg viewBox="0 0 24 24"><path d="M12 2.5l7.5 3v6c0 4.6-3.2 8.3-7.5 10-4.3-1.7-7.5-5.4-7.5-10v-6z" fill="#fff"/></svg>',
     gate: '<svg viewBox="0 0 24 24"><path d="M4 5h3v15H4zM17 5h3v15h-3zM7 7h10v3H7zM7 12h10v3H7z" fill="#fff"/></svg>',
     hinanjo: '<svg viewBox="0 0 24 24"><path d="M3 11.5l9-7.5 9 7.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 10.5V20h12v-9.5" fill="none" stroke="#fff" stroke-width="2"/></svg>',
     fukushi: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#fff"/></svg>',
     tower: '<svg viewBox="0 0 24 24"><path d="M7 21L10 6h4l3 15" fill="none" stroke="#fff" stroke-width="2"/><path d="M6 6h12M8.5 13h7" stroke="#fff" stroke-width="1.8"/></svg>',
-    shori: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 8v8M8 12h8" stroke="#fff" stroke-width="2"/></svg>',
+    shinyo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 8v8M8 12h8" stroke="#fff" stroke-width="2"/></svg>',
+    gesui: '<svg viewBox="0 0 24 24"><path d="M3 9c3-2 6 2 9 0s6 2 9 0M3 14c3-2 6 2 9 0s6 2 9 0M3 19c3-2 6 2 9 0s6 2 9 0" fill="none" stroke="#fff" stroke-width="2"/></svg>',
   };
-  const KY_ORDER = ["hinanjo", "fukushi", "tower", "tbldg", "heli", "kyugo", "water", "base", "gate", "shori"];
-  let kyotenLayer = null, kyotenCount = 0, kyotenKinds = [];
+  // ツリーの並び順（町の指定、2026/12/23）。元データのファイル1つが1レイヤー
+  const KY_ORDER = ["tower", "tbldg", "hinanjo", "fukushi", "kyugo", "volunteer", "kinsho", "jieitai", "keisatsu",
+                    "heli", "ido", "gate", "chosui", "haisui", "shinyo", "gesui"];
+  // 同じ位置に別の施設がある種別（第3配水場の井戸水と配水池、衛生センターと浄化センター）は右にずらして重ならないようにする
+  const KY_SHIFT = { haisui: true, gesui: true };
+  const kyLayers = {}; // 種別 → L.LayerGroup
+  let kyotenKinds = [];
   function kyotenPopup(f) {
     const p = f.properties;
     return `<div class="pp pp-kyoten">
@@ -486,15 +497,17 @@
   async function initKyoten() {
     try {
       const gj = await loadData("kyoten");
-      kyotenCount = gj.features.length;
       kyotenKinds = KY_ORDER.filter((k) => gj.features.some((f) => f.properties.kind === k));
-      kyotenLayer = L.layerGroup(gj.features.map((f) => {
-        const [lng, lat] = f.geometry.coordinates;
-        const icon = L.divIcon({ className: "", html: `<div class="sh-ico kyoten">${KY_ICON[f.properties.kind] || ""}</div>`, iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -11] });
-        return L.marker([lat, lng], { icon, title: f.properties.name, zIndexOffset: -50 })
-          .bindPopup(() => kyotenPopup(f), { maxWidth: 300, autoPanPaddingTopLeft: [10, 120] });
-      }));
-    } catch (e) { kyotenCount = 0; kyotenLayer = null; }
+      for (const k of kyotenKinds) {
+        const icon = L.divIcon({ className: "", html: `<div class="sh-ico kyoten">${KY_ICON[k] || ""}</div>`, iconSize: [22, 22],
+          iconAnchor: KY_SHIFT[k] ? [-13, 11] : [11, 11], popupAnchor: KY_SHIFT[k] ? [24, -11] : [0, -11] });
+        kyLayers[k] = L.layerGroup(gj.features.filter((f) => f.properties.kind === k).map((f) => {
+          const [lng, lat] = f.geometry.coordinates;
+          return L.marker([lat, lng], { icon, title: f.properties.name, zIndexOffset: -50 })
+            .bindPopup(() => kyotenPopup(f), { maxWidth: 300, autoPanPaddingTopLeft: [10, 120] });
+        }));
+      }
+    } catch (e) { kyotenKinds = []; }
     syncCommon();
     renderTree();
     renderLegend();
@@ -506,7 +519,7 @@
     if (noticeLayer) state.notices ? noticeLayer.addTo(map) : map.removeLayer(noticeLayer);
     if (fukushiLayer) state.fukushi ? fukushiLayer.addTo(map) : map.removeLayer(fukushiLayer);
     if (musenLayer) state.musen ? musenLayer.addTo(map) : map.removeLayer(musenLayer);
-    if (kyotenLayer) state.kyoten ? kyotenLayer.addTo(map) : map.removeLayer(kyotenLayer);
+    for (const [k, lyr] of Object.entries(kyLayers)) state.ky.has(k) ? lyr.addTo(map) : map.removeLayer(lyr);
   }
 
   /* ================================================================ UI：カテゴリ */
@@ -573,8 +586,10 @@
           <li><label><input type="checkbox" data-common="musen" ${state.musen ? "checked" : ""}>
             <span class="ico-mini musen">${ICON_MUSEN}</span><span class="nm">${esc(t("musen"))}</span></label>
             ${musenCount ? "" : `<p class="tree-note">${esc(t("musenNone"))}</p>`}</li>
-          ${kyotenCount ? `<li><label><input type="checkbox" data-common="kyoten" ${state.kyoten ? "checked" : ""}>
-            <span class="ico-mini kyoten">${KY_ICON.kyugo}</span><span class="nm">${esc(t("kyoten"))}</span></label></li>` : ""}
+          ${kyotenKinds.length ? `<li class="ky-grp"><label><input type="checkbox" data-kyall="1" ${state.ky.size === kyotenKinds.length ? "checked" : ""}>
+            <span class="nm">${esc(t("kyoten"))}</span></label>
+            <ul class="sub">${kyotenKinds.map((k) => `<li><label><input type="checkbox" data-ky="${k}" ${state.ky.has(k) ? "checked" : ""}>
+              <span class="ico-mini kyoten">${KY_ICON[k]}</span><span class="nm">${esc(t("ky_" + k))}</span></label></li>`).join("")}</ul></li>` : ""}
           <li><label><input type="checkbox" data-common="boundary" ${state.boundary ? "checked" : ""}>
             <span class="sw sw-boundary"></span><span class="nm">${esc(t("boundary"))}</span></label></li>
           <li><label><input type="checkbox" data-common="mask" ${state.mask ? "checked" : ""}>
@@ -582,6 +597,9 @@
         </ul>
       </details>
       <p class="tree-hint">${esc(t("clickHint"))}</p>`;
+    // 防災拠点の親チェックは、一部だけ表示しているとき「－」にする
+    const kyAll = $("tree").querySelector("[data-kyall]");
+    if (kyAll) kyAll.indeterminate = state.ky.size > 0 && state.ky.size < kyotenKinds.length;
   }
 
   $("tree").addEventListener("change", (e) => {
@@ -595,6 +613,10 @@
       syncAreas();
       syncShelters();
       renderTree();
+    } else if (el.dataset.ky || el.dataset.kyall) {
+      if (el.dataset.kyall) state.ky = new Set(el.checked ? kyotenKinds : []);
+      else el.checked ? state.ky.add(el.dataset.ky) : state.ky.delete(el.dataset.ky);
+      syncCommon(); renderTree(); renderLegend();
     } else if (el.dataset.common) {
       state[el.dataset.common] = el.checked;
       if (el.dataset.common === "shelters" || el.dataset.common === "sheltersAll") { syncShelters(); renderTree(); }
@@ -634,7 +656,7 @@
       ${state.sheltersAll ? `<li><span class="sh-ico sm ng">${ICON_SHELTER}</span>${esc(t("shelterNg"))}</li>` : ""}
       ${state.fukushi && fukushiCount ? `<li><span class="sh-ico sm fukushi">${ICON_FUKUSHI}</span>${esc(t("fukushi"))}</li>` : ""}
       ${state.musen && musenCount ? `<li><span class="sh-ico sm musen">${ICON_MUSEN}</span>${esc(t("musen"))}</li>` : ""}
-      ${state.kyoten && kyotenCount ? kyotenKinds.map((k) => `<li><span class="sh-ico sm kyoten">${KY_ICON[k]}</span>${esc(t("ky_" + k))}</li>`).join("") : ""}
+      ${kyotenKinds.filter((k) => state.ky.has(k)).map((k) => `<li><span class="sh-ico sm kyoten">${KY_ICON[k]}</span>${esc(t("ky_" + k))}</li>`).join("")}
       <li><span class="lg-line town"></span>${esc(t("town"))}</li>
       <li><span class="lg-box" style="--c:#fff;border-color:#bbb"></span>${esc(t("outsideTown"))}</li>
     </ul></div>`;
@@ -644,7 +666,7 @@
     }
     srcs.add("SRC_od");
     if (state.fukushi && fukushiCount) srcs.add("SRC_fukushi");
-    if (state.kyoten && kyotenCount) srcs.add("SRC_kyoten");
+    if (state.ky.size) srcs.add("SRC_kyoten");
     html += `<div class="lg-src">${esc(t("source"))}：${[...srcs].map((s) => esc(t(s))).join(" ／ ")}</div>`;
     $("legendBody").innerHTML = html;
   }

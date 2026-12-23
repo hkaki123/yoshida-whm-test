@@ -300,4 +300,13 @@ html[lang="en"] .logo-sub, html[lang="pt"] .logo-sub { font-size: 16px; letter-s
 
 /* 福祉避難所 */
 .sh-ico.fukushi, .ico-mini.fukushi { background: #7a3e9d; }
+/* 防災拠点（2013年時点） */
+.sh-ico.kyoten, .ico-mini.kyoten { background: #a0522d; border-radius: 4px; }
+.sh-ico.kyoten:not(.sm) { width: 22px; height: 22px; }
+.sh-ico.kyoten svg { width: 15px; height: 15px; }
+.pp-ky { margin: 4px 0 8px; padding: 6px 8px; background: #fbf1e8; border-left: 3px solid #a0522d; font-size: 12px; line-height: 1.5; }
+/* 津波 町作成版：第1波到達時間 */
+.lg-line.arr { border-top: 2.4px dashed #0b3d91; }
+.arr-label { background: rgba(255,255,255,.9); color: #0b3d91; border: 1px solid #0b3d91; border-radius: 3px; padding: 0 4px; font-size: 11px; font-weight: 700; box-shadow: none; }
+.arr-label::before { display: none; }
 .pp-fk { margin: 4px 0 8px; padding: 6px 8px; background: #f4ecf8; border-left: 3px solid #7a3e9d; font-size: 12px; line-height: 1.5; }

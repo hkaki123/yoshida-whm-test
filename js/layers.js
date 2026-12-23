@@ -36,6 +36,13 @@
       { c: 2, color: "#5FA3E8", label: rg(t("h12"), t("d1")) },
       { c: 3, color: "#2B64C4", label: rg(t("d1"), t("d3")) },
     ],
+    // 高潮の浸水継続時間（3日〜1週間まで）
+    duration4: () => [
+      { c: 1, color: "#A0D2FF", label: lt(t("h12")) },
+      { c: 2, color: "#5FA3E8", label: rg(t("h12"), t("d1")) },
+      { c: 3, color: "#2B64C4", label: rg(t("d1"), t("d3")) },
+      { c: 4, color: "#14317A", label: rg(t("d3"), t("w1")) },
+    ],
     shindo: () => [
       { c: "6弱", color: "#FFB000", label: t("s6l") },
       { c: "6強", color: "#FF4B00", label: t("s6u") },
@@ -51,6 +58,10 @@
       { c: "hanran", color: "#E4007F", label: t("col_hanran"), hatch: true },
       { c: "shinshoku", color: "#7030A0", label: t("col_shinshoku"), hatch: true },
     ],
+    tk_collapse: () => [
+      { c: "ryutai", color: "#E4007F", label: t("col_ryutai"), hatch: true },
+      { c: "etsuha", color: "#F08300", label: t("col_etsuha"), hatch: true },
+    ],
     dosha_y: () => [{ c: "y", color: "#FFE100", label: t("L_dosha_y"), line: "#E6A800" }],
     dosha_r: () => [{ c: "r", color: "#E60012", label: t("L_dosha_r"), line: "#B0000E" }],
   };
@@ -59,23 +70,19 @@
   // file: data/{file}.geojson / prop: 区分を持つ属性 / legend: LEGENDS のキー / src: 出典キー
   const AREA = {
     eq_kihon_s: { file: "eq_kihon", prop: "s", legend: "shindo", src: "SRC_shizuoka4", info: "eq" },
-    eq_riku_s: { file: "eq_rikugawa", prop: "s", legend: "shindo", src: "SRC_shizuoka4", info: "eq" },
     eq_kihon_lq: { file: "eq_kihon", prop: "lq", legend: "liquefaction", src: "SRC_shizuoka4", info: "lq" },
-    eq_riku_lq: { file: "eq_rikugawa", prop: "lq", legend: "liquefaction", src: "SRC_shizuoka4", info: "lq" },
     tsunami_pref: { file: "tsunami_pref", prop: "c", legend: "depth8", src: "SRC_shizuoka4", info: "depth", shelterHz: "tsunami" },
-    tsunami_town: { preparing: true },
+    tsunami_town: { file: "tsunami_town", prop: "c", legend: "depth8", src: "SRC_town_tsunami", info: "depth", shelterHz: "tsunami", lines: "tsunami_arrival" },
     flood_comp: { file: "flood_composite", prop: "c", legend: "depth6", src: "SRC_ksj_flood", info: "depth" },
     flood_yuhi: { file: "flood_yuhi", prop: "c", legend: "depth6", src: "SRC_ksj_flood", info: "depth" },
     flood_saka: { file: "flood_sakaguchiya", prop: "c", legend: "depth6", src: "SRC_ksj_flood", info: "depth" },
-    flood_oi: { file: "flood_oigawa", prop: "c", legend: "depth6", src: "SRC_ksj_flood", info: "depth" },
-    flood_ohata: { preparing: true },
     flood_dur: { file: "flood_duration", prop: "c", legend: "duration", src: "SRC_ksj_flood", info: "dur" },
     flood_col: { file: "flood_collapse", prop: "c", legend: "collapse", src: "SRC_ksj_flood", info: "col" },
     dosha_y: { file: "dosha_yellow", legend: "dosha_y", src: "SRC_ksj_dosha", info: "dosha", fixed: "y" },
     dosha_r: { file: "dosha_red", legend: "dosha_r", src: "SRC_ksj_dosha", info: "dosha", fixed: "r" },
-    tk_depth: { file: "takashio", prop: "c", legend: "depth8", src: "SRC_portal", info: "depth" },
-    tk_dur: { preparing: true },
-    tk_col: { preparing: true },
+    tk_depth: { file: "takashio", prop: "c", legend: "depth8", src: "SRC_takashio", info: "depth" },
+    tk_dur: { file: "takashio_duration", prop: "c", legend: "duration4", src: "SRC_takashio", info: "dur" },
+    tk_col: { file: "takashio_collapse", prop: "c", legend: "tk_collapse", src: "SRC_takashio", info: "col" },
     naisui: { preparing: true },
   };
 
@@ -83,10 +90,10 @@
   // shelterHz: 避難場所の適否に使う災害種別（レイヤー側で上書き可）
   const CATEGORIES = [
     { id: "eq", label: "cat_eq", mode: "radio", shelterHz: "eq",
-      items: ["eq_kihon_s", "eq_riku_s", "eq_kihon_lq", "eq_riku_lq", "tsunami_pref", "tsunami_town"],
+      items: ["eq_kihon_s", "eq_kihon_lq", "tsunami_pref", "tsunami_town"], // 陸側ケースは2026/12/23に削除
       defaults: ["tsunami_pref"] },
     { id: "flood", label: "cat_flood", mode: "radio", shelterHz: "flood",
-      items: ["flood_comp", "flood_yuhi", "flood_saka", "flood_oi", "flood_ohata", "flood_dur", "flood_col"],
+      items: ["flood_comp", "flood_yuhi", "flood_saka", "flood_dur", "flood_col"], // 大井川・大幡川は対象外（2026/12/23）
       defaults: ["flood_comp"] },
     { id: "dosha", label: "cat_dosha", mode: "check", shelterHz: "dosha",
       items: ["dosha_y", "dosha_r"], defaults: ["dosha_y", "dosha_r"] },

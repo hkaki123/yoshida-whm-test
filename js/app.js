@@ -19,6 +19,7 @@
     sheltersAll: false,
     notices: true,
     musen: true,
+    kyoten: false, // 2013年時点のデータのため初期は表示しない
     fukushi: true,
     boundary: true,
     basemap: "pale",
@@ -178,7 +179,7 @@
       if (def.legend === "dosha_y" || def.legend === "dosha_r") {
         return { color: lg.line, weight: 1.6, fillColor: lg.color, fillOpacity: fillOpacity() * 0.75 };
       }
-      if (def.legend === "collapse") {
+      if (def.legend === "collapse" || def.legend === "tk_collapse") {
         return { color: lg.color, weight: 2, fillColor: lg.color, fillOpacity: fillOpacity() * 0.55 };
       }
       if (def.legend === "shindo" || def.legend === "liquefaction") {
@@ -196,6 +197,17 @@
     return areaLayers[id];
   }
 
+  // 想定区域に付ける線（津波 町作成版の第1波到達時間）。線の中央に「n分」を出す
+  const lineLayers = {};
+  async function ensureLines(file) {
+    if (lineLayers[file]) return lineLayers[file];
+    const gj = await loadData(file);
+    lineLayers[file] = L.geoJSON(gj, { renderer: canvasLine, interactive: false,
+      style: { color: "#0b3d91", weight: 2.4, opacity: 0.9, dashArray: "8 5" },
+      onEachFeature: (f, l) => l.bindTooltip(esc(t("arrMin", { v: f.properties.min })), { permanent: true, direction: "center", className: "arr-label" }) });
+    return lineLayers[file];
+  }
+
   function activeAreaIds() {
     return [...state.active[state.cat]].filter((id) => !AREA[id].preparing);
   }
@@ -207,6 +219,10 @@
     for (const [id, lyr] of Object.entries(areaLayers)) {
       if (!want.includes(id) && map.hasLayer(lyr)) map.removeLayer(lyr);
     }
+    const wantLines = want.map((id) => AREA[id].lines).filter(Boolean);
+    for (const [file, lyr] of Object.entries(lineLayers)) {
+      if (!wantLines.includes(file) && map.hasLayer(lyr)) map.removeLayer(lyr);
+    }
     if (want.length) document.body.classList.add("loading");
     try {
       // 土砂はイエロー→レッドの順に重ねる
@@ -217,6 +233,11 @@
         if (!map.hasLayer(lyr)) lyr.addTo(map);
       }
       if (areaLayers.dosha_r && map.hasLayer(areaLayers.dosha_r)) areaLayers.dosha_r.bringToFront();
+      for (const file of wantLines) {
+        const lyr = await ensureLines(file);
+        if (token !== syncToken) return;
+        if (!map.hasLayer(lyr)) lyr.addTo(map);
+      }
     } catch (e) {
       console.error(e);
       toast("data load error");
@@ -437,12 +458,55 @@
     renderLegend();
   }
 
+  /* ================================================================ 防災拠点（2013年時点） */
+  // data/kyoten.geojson（tools/build_data.py が統合マスタ 93_防災拠点_2013 から作成）
+  const KY_ICON = {
+    tbldg: '<svg viewBox="0 0 24 24"><path d="M7 21V8h10v13zM12 2.5l4.5 4h-9z" fill="#fff"/><path d="M9.5 11h2v2h-2zM12.5 11h2v2h-2zM9.5 15h2v2h-2zM12.5 15h2v2h-2z" fill="#a0522d"/></svg>',
+    heli: '<svg viewBox="0 0 24 24"><path d="M7 5h3v5.5h4V5h3v14h-3v-5.5h-4V19H7z" fill="#fff"/></svg>',
+    kyugo: '<svg viewBox="0 0 24 24"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="#fff"/></svg>',
+    water: '<svg viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="#fff"/></svg>',
+    base: '<svg viewBox="0 0 24 24"><path d="M6 21V3h2v18z" fill="#fff"/><path d="M8 4h11l-3 4 3 4H8z" fill="#fff"/></svg>',
+    gate: '<svg viewBox="0 0 24 24"><path d="M4 5h3v15H4zM17 5h3v15h-3zM7 7h10v3H7zM7 12h10v3H7z" fill="#fff"/></svg>',
+    hinanjo: '<svg viewBox="0 0 24 24"><path d="M3 11.5l9-7.5 9 7.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 10.5V20h12v-9.5" fill="none" stroke="#fff" stroke-width="2"/></svg>',
+    fukushi: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#fff"/></svg>',
+    tower: '<svg viewBox="0 0 24 24"><path d="M7 21L10 6h4l3 15" fill="none" stroke="#fff" stroke-width="2"/><path d="M6 6h12M8.5 13h7" stroke="#fff" stroke-width="1.8"/></svg>',
+    shori: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 8v8M8 12h8" stroke="#fff" stroke-width="2"/></svg>',
+  };
+  const KY_ORDER = ["hinanjo", "fukushi", "tower", "tbldg", "heli", "kyugo", "water", "base", "gate", "shori"];
+  let kyotenLayer = null, kyotenCount = 0, kyotenKinds = [];
+  function kyotenPopup(f) {
+    const p = f.properties;
+    return `<div class="pp pp-kyoten">
+      <div class="pp-title">${esc(p.name)}</div>
+      <div class="pp-sub">${esc(t("ky_" + p.kind))}</div>
+      <p class="pp-ky">${esc(t("ky_note"))}</p>
+      <dl>${p.addr ? `<dt>${esc(t("pp_address"))}</dt><dd>${esc(p.addr)}</dd>` : ""}
+      ${p.detail ? `<dt>${esc(t("pp_detail"))}</dt><dd>${p.detail.split("／").map(esc).join("<br>")}</dd>` : ""}</dl></div>`;
+  }
+  async function initKyoten() {
+    try {
+      const gj = await loadData("kyoten");
+      kyotenCount = gj.features.length;
+      kyotenKinds = KY_ORDER.filter((k) => gj.features.some((f) => f.properties.kind === k));
+      kyotenLayer = L.layerGroup(gj.features.map((f) => {
+        const [lng, lat] = f.geometry.coordinates;
+        const icon = L.divIcon({ className: "", html: `<div class="sh-ico kyoten">${KY_ICON[f.properties.kind] || ""}</div>`, iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -11] });
+        return L.marker([lat, lng], { icon, title: f.properties.name, zIndexOffset: -50 })
+          .bindPopup(() => kyotenPopup(f), { maxWidth: 300, autoPanPaddingTopLeft: [10, 120] });
+      }));
+    } catch (e) { kyotenCount = 0; kyotenLayer = null; }
+    syncCommon();
+    renderTree();
+    renderLegend();
+  }
+
   function syncCommon() {
     if (maskLayer) state.mask ? maskLayer.addTo(map) : map.removeLayer(maskLayer);
     if (boundaryLayer) state.boundary ? boundaryLayer.addTo(map) : map.removeLayer(boundaryLayer);
     if (noticeLayer) state.notices ? noticeLayer.addTo(map) : map.removeLayer(noticeLayer);
     if (fukushiLayer) state.fukushi ? fukushiLayer.addTo(map) : map.removeLayer(fukushiLayer);
     if (musenLayer) state.musen ? musenLayer.addTo(map) : map.removeLayer(musenLayer);
+    if (kyotenLayer) state.kyoten ? kyotenLayer.addTo(map) : map.removeLayer(kyotenLayer);
   }
 
   /* ================================================================ UI：カテゴリ */
@@ -509,6 +573,8 @@
           <li><label><input type="checkbox" data-common="musen" ${state.musen ? "checked" : ""}>
             <span class="ico-mini musen">${ICON_MUSEN}</span><span class="nm">${esc(t("musen"))}</span></label>
             ${musenCount ? "" : `<p class="tree-note">${esc(t("musenNone"))}</p>`}</li>
+          ${kyotenCount ? `<li><label><input type="checkbox" data-common="kyoten" ${state.kyoten ? "checked" : ""}>
+            <span class="ico-mini kyoten">${KY_ICON.kyugo}</span><span class="nm">${esc(t("kyoten"))}</span></label></li>` : ""}
           <li><label><input type="checkbox" data-common="boundary" ${state.boundary ? "checked" : ""}>
             <span class="sw sw-boundary"></span><span class="nm">${esc(t("boundary"))}</span></label></li>
           <li><label><input type="checkbox" data-common="mask" ${state.mask ? "checked" : ""}>
@@ -559,7 +625,8 @@
     if (!ids.length) html += `<p class="lg-empty">${esc(t("legendEmpty"))}</p>`;
     ids.forEach((id) => {
       srcs.add(AREA[id].src);
-      html += `<div class="lg-sec"><div class="lg-h">${esc(t("L_" + id))}</div><ul>${legendRows(id)}</ul></div>`;
+      const ln = AREA[id].lines ? `<li><span class="lg-line arr"></span>${esc(t("arrLine"))}</li>` : "";
+      html += `<div class="lg-sec"><div class="lg-h">${esc(t("L_" + id))}</div><ul>${legendRows(id)}${ln}</ul></div>`;
     });
     html += `<div class="lg-sec"><ul>
       <li><span class="sh-ico sm">${ICON_SHELTER}</span>${esc(t("shelterIcon"))}</li>
@@ -567,6 +634,7 @@
       ${state.sheltersAll ? `<li><span class="sh-ico sm ng">${ICON_SHELTER}</span>${esc(t("shelterNg"))}</li>` : ""}
       ${state.fukushi && fukushiCount ? `<li><span class="sh-ico sm fukushi">${ICON_FUKUSHI}</span>${esc(t("fukushi"))}</li>` : ""}
       ${state.musen && musenCount ? `<li><span class="sh-ico sm musen">${ICON_MUSEN}</span>${esc(t("musen"))}</li>` : ""}
+      ${state.kyoten && kyotenCount ? kyotenKinds.map((k) => `<li><span class="sh-ico sm kyoten">${KY_ICON[k]}</span>${esc(t("ky_" + k))}</li>`).join("") : ""}
       <li><span class="lg-line town"></span>${esc(t("town"))}</li>
       <li><span class="lg-box" style="--c:#fff;border-color:#bbb"></span>${esc(t("outsideTown"))}</li>
     </ul></div>`;
@@ -576,6 +644,7 @@
     }
     srcs.add("SRC_od");
     if (state.fukushi && fukushiCount) srcs.add("SRC_fukushi");
+    if (state.kyoten && kyotenCount) srcs.add("SRC_kyoten");
     html += `<div class="lg-src">${esc(t("source"))}：${[...srcs].map((s) => esc(t(s))).join(" ／ ")}</div>`;
     $("legendBody").innerHTML = html;
   }
@@ -846,6 +915,7 @@
   if (!window.WHM_ADMIN) initNotices();
   initFukushi();
   initMusen();
+  initKyoten();
   syncAreas();
   syncShelters();
   window.addEventListener("hashchange", () => {

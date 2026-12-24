@@ -20,7 +20,7 @@
     notices: true,
     musen: true,
     ky: new Set(), // 防災拠点（2013年時点）で表示する種別。古いデータのため初期は表示しない
-    fukushi: true,
+    fukushi: false, // 福祉避難所も初期は表示しない（防災拠点ツリーの4番目）
     boundary: true,
     basemap: "pale",
     elev: false,
@@ -421,7 +421,7 @@
 
   /* ================================================================ 福祉避難所 */
   // data/fukushi_hinanjo.geojson（tools/build_data.py が data/source/fukushi_hinanjo.csv から作成）
-  const ICON_FUKUSHI = '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#fff"/><path d="M12 9.5v6M9 12.5h6" stroke="#7a3e9d" stroke-width="1.9" stroke-linecap="round"/></svg>';
+  const ICON_FUKUSHI = '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#fff"/><path d="M12 9.5v6M9 12.5h6" stroke="#a0522d" stroke-width="1.9" stroke-linecap="round"/></svg>';
   let fukushiLayer = null, fukushiCount = 0;
   function fukushiPopup(f) {
     const p = f.properties;
